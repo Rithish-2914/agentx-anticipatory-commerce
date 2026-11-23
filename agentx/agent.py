@@ -36,7 +36,8 @@ class Agent:
         self.parser = parser or Parser()
         # Commit when confidence >= threshold. From the score: committing p-likely-right with
         # share e of the request left gains 0.6*e*p and risks 1.0*(1-p), so it pays when
-        # p > 1 / (1 + 0.6*e); with e ~ 0.1 that is ~0.95.
+        # p > 1 / (1 + 0.6*e). Dev commits average e ~ 0.13 (~0.93); 0.95 is a margin
+        # chosen on dev.
         self.threshold = float(os.environ.get("AGENTX_COMMIT_THRESHOLD", 0.95)) if threshold is None else threshold
         # tunable limit on searches per request (each one beyond the first is "wasted")
         self.max_searches = int(os.environ.get("AGENTX_MAX_SEARCHES", 4))

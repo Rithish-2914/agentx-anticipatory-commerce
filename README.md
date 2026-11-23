@@ -1,6 +1,6 @@
 # AgentX: Anticipatory Commerce Agent
 
-A shopping agent that finds the right product **before the shopper finishes the request**, and never commits to a wrong one. Built for **AgentX: The Agentic Commerce Challenge, Challenge 1** (Techfest, IIT Bombay 2026-27).
+A shopping agent that finds the right product **before the shopper finishes the request**, built to avoid showing a wrong one. It made 0 wrong commits on the 300 dev requests. Built for **AgentX: The Agentic Commerce Challenge, Challenge 1** (Techfest, IIT Bombay 2026-27).
 
 Requests arrive one word at a time. For each word, the agent:
 1. predicts the shopper's filters (category, colour, size, brand, budget) from the words so far;
@@ -15,12 +15,12 @@ Requests arrive one word at a time. For each word, the agent:
 | Wrong commits | 0 | **0** |
 | Earliness (share of the request still to come at commit) | 0% | **11.0%** (best possible 16.3%) |
 | Searches per request | 1.53 | **1.04** |
-| Latency | | 0.1 ms/word |
+| Latency | | under 0.2 ms/word |
 | **Score** | 20.0 | **46.5** (ceiling ≈ 49.8) |
 
 By tag: plain 47.1 · corrections 47.0 · late constraints 43.2 · Hindi–English code-mixed 48.0. All have zero wrong commits.
 
-**Generalisation:** on 1,800 generated requests in wording that `dev.jsonl` never uses, the parser reads 100% of filters correctly and the agent scores 47.7–48.3 with 0 wrong commits (`tools/make_stress.py`).
+**Synthetic regression test (not a held-out test):** `tools/make_stress.py` varies wording and order. Its vocabulary was written alongside the parser and some seeds were used to fix bugs, so it does not measure unseen wording. Across 9 seeds × 300 requests: 100% accuracy, score 47.4–48.3, 0 wrong commits.
 
 Per-request outputs: [`runs/dev_results.jsonl`](runs/dev_results.jsonl). Design: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
@@ -32,7 +32,7 @@ Python 3.9+, standard library only. Nothing to install.
 python evaluate.py --agent my_agent.py --log runs/dev_results.jsonl   # score on the dev set
 python tools/calibrate.py                                             # confidence calibration table
 python tools/check_parser.py                                          # parser vs gold filters
-python tools/make_stress.py --seed 7 --out runs/stress7.jsonl         # unseen-wording stress set
+python tools/make_stress.py --seed 7 --out runs/stress7.jsonl         # synthetic regression set
 python evaluate.py --agent my_agent.py --data runs/stress7.jsonl
 python evaluate.py --agent tests/capped_agent.py                      # backend that caps results at 20
 ```
@@ -66,14 +66,21 @@ The demo runs the same agent code that `evaluate.py` scores.
 
   It also marks **pending** fields that the next word may still change (*two thousand… → 2,500?*).
 - **Retrieval** (`agentx/agent.py`): one search once the category is settled. Later words narrow the candidates locally, and it searches again only when a correction invalidates them.
-- **Confidence**: a late constraint can only narrow a unique match. Only a correction can make it wrong. Once one product fits, confidence is the measured chance that no correction follows in the current situation:
+- **Confidence**: a late constraint can only narrow a unique match. Only a correction can make it wrong. Once one product fits, confidence is the smoothed rate, on dev, at which that product was the target in the current situation:
   - flowing: 0.99
   - polite tail started: 0.99
   - already corrected: 0.98
   - a suffix may follow: 0.92
   - the value just ended a clause: 0.59
 
-  The agent commits at ≥ 0.95, a threshold derived from the score weights (see `ARCHITECTURE.md`).
+  The agent commits at ≥ 0.95, a margin above the roughly 0.93 break-even, chosen on dev (see `ARCHITECTURE.md`).
+
+## Limits
+- The commit situations, confidence rates and threshold were all chosen using the same 300 dev requests. Hidden-set results may be lower.
+- Synonyms are hand-written, so unfamiliar wording can be missed.
+- An early commit assumes that some product meets the whole request. If a later budget rules the product out, the early commit was wrong.
+- A second correction after a first one is not specially guarded against.
+- The agent asks for up to 200 results in one counted search and filters them locally. On dev the largest result set was 89 and the mean was 23.
 
 ## Layout
 

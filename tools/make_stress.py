@@ -1,5 +1,7 @@
-"""Generate a stress set in dev.jsonl format with wording that dev.jsonl does not use,
-to check the parser and commit policy generalise (the hidden test set has new wording).
+"""Generate a stress set in dev.jsonl format with varied wording and order.
+
+This is a regression test, not a held-out test: its vocabulary was written alongside the
+parser, so it cannot show how well the agent handles wording neither of them knows.
 
     python tools/make_stress.py --n 300 --seed 7 --out stress.jsonl
 """
