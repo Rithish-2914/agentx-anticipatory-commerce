@@ -4,7 +4,7 @@ AgentX Challenge 1: Anticipatory Commerce · Techfest, IIT Bombay 2026-27
 
 ## Before you record
 
-1. Open a terminal in `E:\techfest mumbai\AgentX\agentx-anticipatory-commerce` and run:
+1. Open a terminal in the repository folder and run:
    ```
    python demo/server.py
    ```
